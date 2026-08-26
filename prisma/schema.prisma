@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String             @id @default(cuid())
+  email         String             @unique
+  password      String
+  name          String
+  avatar        String?
+  emailVerified Boolean            @default(false)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  team          Team?              @relation("TeamOwner")
+  verificationCodes VerificationCode[]
+}
+
+model VerificationCode {
+  id        String   @id @default(cuid())
+  email     String
+  code      String
+  type      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([email, type])
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String
+  schoolName  String   @unique
+  logo        String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  ownerId     String   @unique
+  owner       User     @relation("TeamOwner", fields: [ownerId], references: [id])
+  members     Member[]
+  matches     Match[]
+
+  @@index([schoolName])
+}
+
+model Member {
+  id          String   @id @default(cuid())
+  name        String
+  position    String
+  number      Int
+  photo       String?
+  description String?
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([teamId, number])
+  @@index([teamId])
+}
+
+model Match {
+  id        String    @id @default(cuid())
+  title     String
+  content   String
+  matchDate DateTime?
+  opponent  String?
+  homeScore Int?
+  awayScore Int?
+  images    String?
+  videoUrl  String?
+  teamId    String
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([teamId, createdAt])
+  @@index([createdAt])
+}
